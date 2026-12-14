@@ -1,0 +1,97 @@
+# BlueBattery
+
+BlueBattery 是一款原生 macOS 蓝牙设备电量应用。应用常驻顶部菜单栏，点击图标即可查看设备连接状态和电量，也可以通过主窗口使用列表或卡片模式浏览设备。
+
+## 功能
+
+- 顶部菜单栏蓝牙电池图标和白色圆角弹窗。
+- 显示已配对设备、连接状态、电池图标和电量百分比。
+- 主窗口提供已连接数量、平均电量和低电量设备概览。
+- 主窗口支持列表、卡片两种显示模式，并保存用户选择。
+- 支持手动刷新和每 30 秒、1 分钟或 5 分钟自动刷新。
+- 点击设备图标可修改图标，支持恢复自动识别的图标。
+- 设备图标和刷新设置保存在本机。
+- 提供蓝牙关闭、权限不足、无设备和不提供电量等状态提示。
+
+## 运行要求
+
+- macOS 13.0 或更高版本。
+- 构建时需要 Swift 5.9 或更高版本，以及 macOS 命令行开发工具。
+- 使用完整 Xcode 或 Swift Package Manager 均可继续开发。
+
+项目只使用 AppKit、SwiftUI、CoreBluetooth、IOBluetooth 和 IOKit 等系统框架，不依赖第三方软件包。
+
+## 构建
+
+在项目根目录执行：
+
+```bash
+./Scripts/build-app.sh
+```
+
+脚本会构建 Release 版本，生成 `BlueBattery.app`，并进行本地 ad-hoc 签名。
+
+运行构建产物：
+
+```bash
+open BlueBattery.app
+```
+
+如果应用已经移动到“应用程序”文件夹：
+
+```bash
+open /Applications/BlueBattery.app
+```
+
+## 蓝牙权限
+
+首次启动时，macOS 会请求蓝牙权限。需要允许 BlueBattery 使用蓝牙，应用才能读取设备信息。
+
+如果之前拒绝了权限，可以在以下位置重新开启：
+
+**系统设置 → 隐私与安全性 → 蓝牙 → BlueBattery**
+
+## 电量读取范围
+
+应用通过以下系统接口获取设备信息：
+
+- `IOBluetooth`：枚举已配对设备及其连接状态。
+- `CoreBluetooth`：读取标准 BLE Battery Service（`180F`）中的 Battery Level 特征（`2A19`）。
+- `IOKit`：补充读取支持 HID 电量属性的蓝牙鼠标、键盘等设备。
+
+并非所有蓝牙设备都会向 macOS 提供电量。无法读取时，设备仍会显示在列表中，并标注“未提供电量”。
+
+## 项目结构
+
+```text
+BlueBattery/
+├── Package.swift
+├── README.md
+├── Resources/
+│   ├── AppIcon.icns
+│   ├── AppIcon.png
+│   └── Info.plist
+├── Scripts/
+│   ├── build-app.sh
+│   └── generate-app-icon.swift
+└── Sources/BlueBattery/
+    ├── BlueBatteryApp.swift
+    ├── Models/
+    │   └── BluetoothDeviceBattery.swift
+    ├── Services/
+    │   └── BluetoothBatteryService.swift
+    ├── ViewModels/
+    │   └── BatteryViewModel.swift
+    └── Views/
+        ├── BatteryIndicator.swift
+        ├── DeviceCardView.swift
+        ├── DeviceListView.swift
+        ├── DeviceRowView.swift
+        ├── EditableDeviceIcon.swift
+        ├── HoverActionButton.swift
+        ├── IconPickerView.swift
+        ├── MainWindowView.swift
+        ├── MenuBarIcon.swift
+        ├── RoundedPanelBackground.swift
+        └── SettingsView.swift
+```
