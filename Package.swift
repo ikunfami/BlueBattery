@@ -13,6 +13,13 @@ let package = Package(
                 .linkedFramework("IOBluetooth"),
                 .linkedFramework("IOKit")
             ]
+        ),
+        .executableTarget(
+            name: "BlueBatteryWidget",
+            path: "Sources/BlueBatteryWidget",
+            linkerSettings: [
+                .linkedFramework("WidgetKit")
+            ]
         )
     ]
 )

@@ -50,8 +50,15 @@ struct MainWindowView: View {
                 .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("BlueBattery")
-                    .font(.title2.bold())
+                HStack(spacing: 6) {
+                    Text("BlueBattery")
+                        .font(.title2.bold())
+                    if model.demoModeEnabled {
+                        Text("演示模式")
+                            .font(.caption.bold())
+                            .foregroundStyle(.red)
+                    }
+                }
                 Text("共 \(model.devices.count) 台设备 · \(connectedCount) 台已连接")
                     .foregroundStyle(.secondary)
             }

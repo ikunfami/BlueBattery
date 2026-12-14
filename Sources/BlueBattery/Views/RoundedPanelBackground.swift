@@ -14,6 +14,11 @@ final class RoundedPanelView: NSView {
         super.viewWillDraw()
     }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        configureWindow()
+    }
+
     func configureWindow() {
         guard let window else { return }
         window.isOpaque = false
@@ -22,7 +27,7 @@ final class RoundedPanelView: NSView {
 
         guard let contentView = window.contentView else { return }
         contentView.wantsLayer = true
-        contentView.layer?.backgroundColor = NSColor.white.cgColor
+        contentView.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
         contentView.layer?.cornerRadius = 18
         contentView.layer?.masksToBounds = true
 

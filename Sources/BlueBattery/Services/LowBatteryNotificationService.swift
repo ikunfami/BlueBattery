@@ -41,6 +41,13 @@ final class LowBatteryNotificationService: NSObject {
         }
     }
 
+    func removeNotifications(for deviceIDs: [String]) {
+        let identifiers = deviceIDs.map { "low-battery-\($0)" }
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        notifiedDevices.subtract(deviceIDs)
+    }
+
     private func sendNotification(for device: BluetoothDeviceBattery, level: Int, threshold: Int) {
         let content = UNMutableNotificationContent()
         content.title = "\(device.name) 电量低"

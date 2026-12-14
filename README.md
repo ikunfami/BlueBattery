@@ -2,6 +2,8 @@
 
 BlueBattery 是一款原生 macOS 蓝牙设备电量应用。应用常驻顶部菜单栏，点击图标即可查看设备连接状态和电量，也可以通过主窗口使用列表或卡片模式浏览设备。
 
+**当前版本：v1.0.2 · 作者：[@ikunfami](https://github.com/ikunfami)**
+
 ## 界面预览
 
 ### 主窗口
@@ -32,17 +34,21 @@ BlueBattery 常驻 macOS 顶部菜单栏：
 
 ### 设置
 
-设置页支持开启自动刷新、选择刷新间隔、调整低电量通知阈值，以及打开系统蓝牙设置：
+设置页支持登录时启动、自动刷新、刷新间隔、低电量通知阈值、演示模式，以及打开系统蓝牙设置：
 
 ![BlueBattery 设置](docs/screenshots/settings.png)
 
 ## 功能
 
-- 顶部菜单栏蓝牙电池图标和白色圆角弹窗。
+- 顶部菜单栏蓝牙电池图标和跟随系统浅色、深色外观的圆角弹窗。
 - 显示已配对设备、连接状态、电池图标和电量百分比。
 - 主窗口提供已连接数量、平均电量和低电量设备概览。
 - 主窗口支持列表、卡片两种显示模式，并保存用户选择。
 - 列表和卡片模式可查看设备名称、设备类型、真实型号，以及设备提供的固件和硬件版本。
+- 设备详情提供最近 24 小时电量曲线、每小时耗电趋势和预计剩余时间。
+- 桌面小组件支持小、中两种尺寸，显示设备连接状态和电量。
+- 演示模式提供固定测试设备、低电量通知和历史曲线，不写入真实数据。
+- 支持登录时自动启动 BlueBattery。
 - 支持手动刷新和每 30 秒、1 分钟或 5 分钟自动刷新。
 - 设备电量低于 10%、20% 或 30% 的指定阈值时发送系统通知，默认阈值为 10%。
 - 点击设备图标可修改图标，支持恢复自动识别的图标。
@@ -56,7 +62,7 @@ BlueBattery 常驻 macOS 顶部菜单栏：
 - 构建时需要 Swift 5.9 或更高版本，以及 macOS 命令行开发工具。
 - 使用完整 Xcode 或 Swift Package Manager 均可继续开发。
 
-项目只使用 AppKit、SwiftUI、CoreBluetooth、IOBluetooth、IOKit 和 UserNotifications 等系统框架，不依赖第三方软件包。
+项目只使用 AppKit、SwiftUI、Charts、WidgetKit、CoreBluetooth、IOBluetooth、IOKit、UserNotifications 和 ServiceManagement 等系统框架，不依赖第三方软件包。
 
 ## 构建
 
@@ -66,7 +72,7 @@ BlueBattery 常驻 macOS 顶部菜单栏：
 ./Scripts/build-app.sh
 ```
 
-脚本会构建 Release 版本，生成 `BlueBattery.app`，并进行本地 ad-hoc 签名。
+脚本会构建 Release 版本，生成包含 WidgetKit 扩展的 `BlueBattery.app`，并对主 App 和小组件进行本地 ad-hoc 签名。
 
 运行构建产物：
 
@@ -98,6 +104,26 @@ open /Applications/BlueBattery.app
 
 **系统设置 → 通知 → BlueBattery**
 
+## 电量历史与耗电趋势
+
+设备详情使用 macOS 原生 Charts 框架展示最近 24 小时的电量曲线。应用每台设备每 5 分钟最多记录一个采样点，历史数据保留 7 天，并以 JSON 格式保存在本机 Application Support 目录。
+
+耗电趋势根据当前 24 小时数据的首尾采样计算，显示每小时电量变化；处于下降状态时同时给出预计剩余时间。该估算不考虑使用强度变化，仅供参考。
+
+## 桌面小组件
+
+小组件使用原生 WidgetKit 实现，提供小、中两种尺寸，分别最多显示 2 台和 3 台设备。设备图标、名称、连接状态和电量来自 App 在本机保存的最新快照，小组件时间线每分钟请求刷新一次。
+
+构建后启动一次 `BlueBattery.app`，系统即可发现 `com.local.BlueBattery.widget` 扩展。在 macOS 通知中心选择“编辑小组件”，搜索 BlueBattery 并添加“BlueBattery 设备电量”。
+
+> 已知问题：当前命令行工具链构建的 Widget Extension 在 macOS 27 上存在启动崩溃，小组件库可能暂时无法搜索到。需要继续使用完整 Xcode 工具链和有效开发签名排查。
+
+## 演示模式
+
+设置页开启“演示模式”后，主窗口和菜单栏的 BlueBattery 标题旁会显示红色“演示模式”标识，界面展示固定的 AirPods Pro、Magic Mouse 和蓝牙键盘测试数据，包括固定电量、低电量通知及历史曲线。演示数据不会随刷新改变，也不会写入真实电量历史或小组件快照。
+
+关闭演示模式后，应用会移除演示通知并立即重新读取真实蓝牙设备。演示模式开关保存在本机，下次启动时沿用。
+
 ## 电量读取范围
 
 应用通过以下系统接口获取设备信息：
@@ -119,30 +145,37 @@ BlueBattery/
 ├── Resources/
 │   ├── AppIcon.icns
 │   ├── AppIcon.png
-│   └── Info.plist
+│   ├── Info.plist
+│   ├── Widget.entitlements
+│   └── WidgetInfo.plist
 ├── Scripts/
 │   ├── build-app.sh
 │   └── generate-app-icon.swift
-└── Sources/BlueBattery/
-    ├── BlueBatteryApp.swift
-    ├── Models/
-    │   └── BluetoothDeviceBattery.swift
-    ├── Services/
-    │   ├── BluetoothBatteryService.swift
-    │   └── LowBatteryNotificationService.swift
-    ├── ViewModels/
-    │   └── BatteryViewModel.swift
-    └── Views/
-        ├── BatteryIndicator.swift
-        ├── DeviceCardView.swift
-        ├── DeviceDetailsView.swift
-        ├── DeviceListView.swift
-        ├── DeviceRowView.swift
-        ├── EditableDeviceIcon.swift
-        ├── HoverActionButton.swift
-        ├── IconPickerView.swift
-        ├── MainWindowView.swift
-        ├── MenuBarIcon.swift
-        ├── RoundedPanelBackground.swift
-        └── SettingsView.swift
+└── Sources/
+    ├── BlueBattery/
+    │   ├── BlueBatteryApp.swift
+    │   ├── Models/
+    │   │   └── BluetoothDeviceBattery.swift
+    │   ├── Services/
+    │   │   ├── BatteryHistoryService.swift
+    │   │   ├── BluetoothBatteryService.swift
+    │   │   ├── LowBatteryNotificationService.swift
+    │   │   └── WidgetDataService.swift
+    │   ├── ViewModels/
+    │   │   └── BatteryViewModel.swift
+    │   └── Views/
+    │       ├── BatteryIndicator.swift
+    │       ├── DeviceCardView.swift
+    │       ├── DeviceDetailsView.swift
+    │       ├── DeviceListView.swift
+    │       ├── DeviceRowView.swift
+    │       ├── EditableDeviceIcon.swift
+    │       ├── HoverActionButton.swift
+    │       ├── IconPickerView.swift
+    │       ├── MainWindowView.swift
+    │       ├── MenuBarIcon.swift
+    │       ├── RoundedPanelBackground.swift
+    │       └── SettingsView.swift
+    └── BlueBatteryWidget/
+        └── BlueBatteryWidget.swift
 ```

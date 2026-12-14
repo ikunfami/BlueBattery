@@ -24,16 +24,21 @@ struct DeviceListView: View {
         }
         .frame(width: 320)
         .background(RoundedPanelBackground())
-        .background(Color.white)
-        .environment(\.colorScheme, .light)
         .onAppear { model.start() }
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("BlueBattery")
-                    .font(.system(size: 15, weight: .semibold))
+                HStack(spacing: 5) {
+                    Text("BlueBattery")
+                        .font(.system(size: 15, weight: .semibold))
+                    if model.demoModeEnabled {
+                        Text("演示模式")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.red)
+                    }
+                }
                 Text(summary)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
