@@ -2,6 +2,34 @@
 
 BlueBattery 是一款原生 macOS 蓝牙设备电量应用。应用常驻顶部菜单栏，点击图标即可查看设备连接状态和电量，也可以通过主窗口使用列表或卡片模式浏览设备。
 
+## 界面预览
+
+### 主窗口
+
+列表模式集中展示设备连接状态和电量：
+
+![主窗口列表模式](docs/screenshots/main-window-list.png)
+
+卡片模式同时展示设备概览、平均电量和低电量设备数量：
+
+![主窗口卡片模式](docs/screenshots/main-window-cards.png)
+
+### 菜单栏
+
+BlueBattery 常驻 macOS 顶部菜单栏：
+
+![菜单栏中的 BlueBattery 图标](docs/screenshots/menu-bar-icon.png)
+
+点击菜单栏图标即可查看设备电量、切换自动刷新或打开主窗口：
+
+![菜单栏弹窗](docs/screenshots/menu-bar-popup.png)
+
+### 设置
+
+设置页支持开启自动刷新、选择刷新间隔，以及打开系统蓝牙设置：
+
+![BlueBattery 设置](docs/screenshots/settings.png)
+
 ## 功能
 
 - 顶部菜单栏蓝牙电池图标和白色圆角弹窗。
@@ -67,6 +95,8 @@ open /Applications/BlueBattery.app
 BlueBattery/
 ├── Package.swift
 ├── README.md
+├── docs/
+│   └── screenshots/
 ├── Resources/
 │   ├── AppIcon.icns
 │   ├── AppIcon.png
