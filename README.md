@@ -14,6 +14,12 @@ BlueBattery 是一款原生 macOS 蓝牙设备电量应用。应用常驻顶部�
 
 ![主窗口卡片模式](docs/screenshots/main-window-cards.png)
 
+### 自定义设备图标
+
+点击设备图标即可从耳机、鼠标、键盘、音箱、手机等图标中选择，也可以恢复自动识别的图标：
+
+![自定义设备图标](docs/screenshots/custom-device-icon.png)
+
 ### 菜单栏
 
 BlueBattery 常驻 macOS 顶部菜单栏：
