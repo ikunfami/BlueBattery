@@ -22,7 +22,15 @@ final class BatteryViewModel: ObservableObject {
         }
     }
 
+    @Published var lowBatteryNotificationThreshold: Int {
+        didSet {
+            UserDefaults.standard.set(lowBatteryNotificationThreshold, forKey: "lowBatteryNotificationThreshold")
+            notificationService.process(devices: devices, threshold: lowBatteryNotificationThreshold)
+        }
+    }
+
     private let service = BluetoothBatteryService()
+    private let notificationService = LowBatteryNotificationService()
     private var timer: Timer?
     private var started = false
     private var customSymbols: [String: String]
@@ -33,12 +41,19 @@ final class BatteryViewModel: ObservableObject {
         autoRefreshEnabled = defaults.object(forKey: "autoRefreshEnabled") as? Bool ?? true
         let savedInterval = defaults.object(forKey: "refreshInterval") as? Double ?? 60
         refreshInterval = [30, 60, 300].contains(savedInterval) ? savedInterval : 60
+        let savedThreshold = defaults.object(forKey: "lowBatteryNotificationThreshold") as? Int ?? 10
+        lowBatteryNotificationThreshold = [10, 20, 30].contains(savedThreshold) ? savedThreshold : 10
         customSymbols = defaults.dictionary(forKey: "customDeviceSymbols") as? [String: String] ?? [:]
 
         service.onDevicesChange = { [weak self] devices in
             Task { @MainActor in
                 guard let self else { return }
-                self.devices = devices.map { self.applyingCustomSymbol(to: $0) }
+                let devices = devices.map { self.applyingCustomSymbol(to: $0) }
+                self.devices = devices
+                self.notificationService.process(
+                    devices: devices,
+                    threshold: self.lowBatteryNotificationThreshold
+                )
             }
         }
         service.onAvailabilityChange = { [weak self] availability in
@@ -61,9 +76,11 @@ final class BatteryViewModel: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        notificationService.requestAuthorization()
         if isDemo {
             availability = .ready
             devices = Self.demoDevices.map { applyingCustomSymbol(to: $0) }
+            notificationService.process(devices: devices, threshold: lowBatteryNotificationThreshold)
             lastUpdated = Date()
         } else {
             refresh()

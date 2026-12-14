@@ -21,6 +21,7 @@ struct BluetoothDeviceBattery: Identifiable, Equatable {
             case .unknown: "antenna.radiowaves.left.and.right"
             }
         }
+
     }
 
     let id: String
@@ -35,6 +36,27 @@ struct BluetoothDeviceBattery: Identifiable, Equatable {
     var symbolName: String {
         customSymbolName ?? kind.symbolName
     }
+
+    var typeName: String {
+        switch symbolName {
+        case "headphones": "耳机"
+        case "computermouse": "鼠标"
+        case "keyboard": "键盘"
+        case "hifispeaker": "音箱"
+        case "iphone": "手机"
+        case "laptopcomputer": "电脑"
+        case "applewatch": "手表"
+        case "gamecontroller": "游戏手柄"
+        case "printer": "打印机"
+        case "tv": "电视"
+        case "camera": "相机"
+        default: "蓝牙设备"
+        }
+    }
+
+    var modelNumber: String? = nil
+    var firmwareVersion: String? = nil
+    var hardwareVersion: String? = nil
 }
 
 enum BluetoothAvailability: Equatable {

@@ -10,6 +10,10 @@ final class BluetoothBatteryService: NSObject {
 
     private let batteryServiceUUID = CBUUID(string: "180F")
     private let batteryLevelUUID = CBUUID(string: "2A19")
+    private let deviceInformationServiceUUID = CBUUID(string: "180A")
+    private let modelNumberUUID = CBUUID(string: "2A24")
+    private let firmwareRevisionUUID = CBUUID(string: "2A26")
+    private let hardwareRevisionUUID = CBUUID(string: "2A27")
     private var central: CBCentralManager!
     private var devices: [String: BluetoothDeviceBattery] = [:]
     private var peripherals: [UUID: CBPeripheral] = [:]
@@ -32,13 +36,19 @@ final class BluetoothBatteryService: NSObject {
         refreshGeneration += 1
         let generation = refreshGeneration
 
-        let connected = central.retrieveConnectedPeripherals(withServices: [batteryServiceUUID])
-        for peripheral in connected {
+        var connected: [UUID: CBPeripheral] = [:]
+        for serviceUUID in [batteryServiceUUID, deviceInformationServiceUUID] {
+            for peripheral in central.retrieveConnectedPeripherals(withServices: [serviceUUID]) {
+                connected[peripheral.identifier] = peripheral
+            }
+        }
+
+        for peripheral in connected.values {
             peripherals[peripheral.identifier] = peripheral
             peripheral.delegate = self
             switch peripheral.state {
             case .connected:
-                peripheral.discoverServices([batteryServiceUUID])
+                peripheral.discoverServices([batteryServiceUUID, deviceInformationServiceUUID])
             case .disconnected:
                 central.connect(peripheral)
             default:
@@ -107,7 +117,10 @@ final class BluetoothBatteryService: NSObject {
             isConnected: existing.isConnected || incoming.isConnected,
             batteryLevel: incoming.batteryLevel ?? existing.batteryLevel,
             kind: existing.kind == .unknown ? incoming.kind : existing.kind,
-            updatedAt: incoming.updatedAt
+            updatedAt: incoming.updatedAt,
+            modelNumber: incoming.modelNumber ?? existing.modelNumber,
+            firmwareVersion: incoming.firmwareVersion ?? existing.firmwareVersion,
+            hardwareVersion: incoming.hardwareVersion ?? existing.hardwareVersion
         )
     }
 
@@ -190,7 +203,10 @@ final class BluetoothBatteryService: NSObject {
                 isConnected: true,
                 batteryLevel: level,
                 kind: deviceKind(name: name),
-                updatedAt: Date()
+                updatedAt: Date(),
+                modelNumber: registryString(entry, key: "ModelNumber"),
+                firmwareVersion: registryString(entry, key: "kBTFirmwareRevisionKey"),
+                hardwareVersion: registryString(entry, key: "kBTHardwareRevisionKey")
             ))
         }
         return batteries
@@ -246,7 +262,7 @@ extension BluetoothBatteryService: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        peripheral.discoverServices([batteryServiceUUID])
+        peripheral.discoverServices([batteryServiceUUID, deviceInformationServiceUUID])
     }
 
     func centralManager(
@@ -260,26 +276,57 @@ extension BluetoothBatteryService: CBCentralManagerDelegate {
 
 extension BluetoothBatteryService: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == batteryServiceUUID }) else {
-            return
+        guard error == nil else { return }
+        for service in peripheral.services ?? [] {
+            switch service.uuid {
+            case batteryServiceUUID:
+                peripheral.discoverCharacteristics([batteryLevelUUID], for: service)
+            case deviceInformationServiceUUID:
+                peripheral.discoverCharacteristics(
+                    [modelNumberUUID, firmwareRevisionUUID, hardwareRevisionUUID],
+                    for: service
+                )
+            default:
+                break
+            }
         }
-        peripheral.discoverCharacteristics([batteryLevelUUID], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        guard error == nil,
-              let characteristic = service.characteristics?.first(where: { $0.uuid == batteryLevelUUID }) else {
-            return
+        guard error == nil else { return }
+        for characteristic in service.characteristics ?? [] {
+            switch characteristic.uuid {
+            case batteryLevelUUID, modelNumberUUID, firmwareRevisionUUID, hardwareRevisionUUID:
+                peripheral.readValue(for: characteristic)
+            default:
+                break
+            }
         }
-        peripheral.readValue(for: characteristic)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard error == nil,
-              characteristic.uuid == batteryLevelUUID,
-              let data = characteristic.value,
-              let level = data.first,
-              level <= 100 else {
+        guard error == nil, let data = characteristic.value else { return }
+
+        var level: Int?
+        var modelNumber: String?
+        var firmwareVersion: String?
+        var hardwareVersion: String?
+
+        switch characteristic.uuid {
+        case batteryLevelUUID:
+            guard let value = data.first, value <= 100 else { return }
+            level = Int(value)
+        case modelNumberUUID, firmwareRevisionUUID, hardwareRevisionUUID:
+            guard let value = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+                !value.isEmpty else { return }
+            switch characteristic.uuid {
+            case modelNumberUUID: modelNumber = value
+            case firmwareRevisionUUID: firmwareVersion = value
+            case hardwareRevisionUUID: hardwareVersion = value
+            default: break
+            }
+        default:
             return
         }
 
@@ -289,9 +336,12 @@ extension BluetoothBatteryService: CBPeripheralDelegate {
             name: name,
             address: nil,
             isConnected: peripheral.state == .connected,
-            batteryLevel: Int(level),
+            batteryLevel: level,
             kind: deviceKind(name: name),
-            updatedAt: Date()
+            updatedAt: Date(),
+            modelNumber: modelNumber,
+            firmwareVersion: firmwareVersion,
+            hardwareVersion: hardwareVersion
         )
         merge(incoming)
         publish()

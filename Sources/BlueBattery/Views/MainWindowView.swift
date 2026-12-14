@@ -158,7 +158,10 @@ struct MainWindowView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("蓝牙设置", action: DeviceListView.openBluetoothSettings)
+            Button("设置") {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                NSApplication.shared.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            }
         }
         .padding(16)
     }

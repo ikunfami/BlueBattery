@@ -13,6 +13,12 @@ struct SettingsView: View {
             }
             .disabled(!model.autoRefreshEnabled)
 
+            Picker("低电量通知", selection: $model.lowBatteryNotificationThreshold) {
+                Text("低于 10%").tag(10)
+                Text("低于 20%").tag(20)
+                Text("低于 30%").tag(30)
+            }
+
             Button("打开系统蓝牙设置", action: DeviceListView.openBluetoothSettings)
         }
         .formStyle(.grouped)

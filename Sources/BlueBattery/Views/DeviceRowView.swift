@@ -4,6 +4,8 @@ struct DeviceRowView: View {
     let device: BluetoothDeviceBattery
     var compact = false
 
+    @StateObject private var detailsState = DeviceDetailsState()
+
     var body: some View {
         HStack(spacing: compact ? 9 : 12) {
             EditableDeviceIcon(device: device, size: compact ? 28 : 34)
@@ -30,6 +32,22 @@ struct DeviceRowView: View {
                 showsProgress: !compact,
                 showsSymbol: compact
             )
+
+            if !compact {
+                Button {
+                    detailsState.isPresented = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("设备详情")
+                .accessibilityLabel("设备详情")
+                .sheet(isPresented: $detailsState.isPresented) {
+                    DeviceDetailsView(device: device)
+                }
+            }
         }
         .padding(.horizontal, compact ? 12 : 16)
         .padding(.vertical, compact ? 7 : 12)

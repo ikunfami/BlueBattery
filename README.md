@@ -32,7 +32,7 @@ BlueBattery 常驻 macOS 顶部菜单栏：
 
 ### 设置
 
-设置页支持开启自动刷新、选择刷新间隔，以及打开系统蓝牙设置：
+设置页支持开启自动刷新、选择刷新间隔、调整低电量通知阈值，以及打开系统蓝牙设置：
 
 ![BlueBattery 设置](docs/screenshots/settings.png)
 
@@ -42,9 +42,12 @@ BlueBattery 常驻 macOS 顶部菜单栏：
 - 显示已配对设备、连接状态、电池图标和电量百分比。
 - 主窗口提供已连接数量、平均电量和低电量设备概览。
 - 主窗口支持列表、卡片两种显示模式，并保存用户选择。
+- 列表和卡片模式可查看设备名称、设备类型、真实型号，以及设备提供的固件和硬件版本。
 - 支持手动刷新和每 30 秒、1 分钟或 5 分钟自动刷新。
+- 设备电量低于 10%、20% 或 30% 的指定阈值时发送系统通知，默认阈值为 10%。
 - 点击设备图标可修改图标，支持恢复自动识别的图标。
-- 设备图标和刷新设置保存在本机。
+- 主窗口右下角可打开应用设置，设置页也可跳转到系统蓝牙设置。
+- 设备图标、刷新设置和低电量通知阈值保存在本机。
 - 提供蓝牙关闭、权限不足、无设备和不提供电量等状态提示。
 
 ## 运行要求
@@ -53,7 +56,7 @@ BlueBattery 常驻 macOS 顶部菜单栏：
 - 构建时需要 Swift 5.9 或更高版本，以及 macOS 命令行开发工具。
 - 使用完整 Xcode 或 Swift Package Manager 均可继续开发。
 
-项目只使用 AppKit、SwiftUI、CoreBluetooth、IOBluetooth 和 IOKit 等系统框架，不依赖第三方软件包。
+项目只使用 AppKit、SwiftUI、CoreBluetooth、IOBluetooth、IOKit 和 UserNotifications 等系统框架，不依赖第三方软件包。
 
 ## 构建
 
@@ -85,13 +88,23 @@ open /Applications/BlueBattery.app
 
 **系统设置 → 隐私与安全性 → 蓝牙 → BlueBattery**
 
+## 低电量通知
+
+设置页的“低电量通知”提供低于 10%、20% 和 30% 三档阈值，默认使用 10%。设备连接且电量低于所选阈值时，应用会发送 macOS 系统通知。
+
+同一设备在一次低电量期间只通知一次；电量回升到阈值以上后，再次降低才会重新通知。修改阈值会立即按新阈值重新检查设备。
+
+应用启动时会请求通知权限。如果之前拒绝了权限，可以在以下位置重新开启：
+
+**系统设置 → 通知 → BlueBattery**
+
 ## 电量读取范围
 
 应用通过以下系统接口获取设备信息：
 
 - `IOBluetooth`：枚举已配对设备及其连接状态。
-- `CoreBluetooth`：读取标准 BLE Battery Service（`180F`）中的 Battery Level 特征（`2A19`）。
-- `IOKit`：补充读取支持 HID 电量属性的蓝牙鼠标、键盘等设备。
+- `CoreBluetooth`：读取标准 BLE Battery Service（`180F`）中的 Battery Level 特征（`2A19`），并通过 Device Information Service（`180A`）补充型号和版本。
+- `IOKit`：补充读取支持 HID 电量属性的蓝牙鼠标、键盘等设备，以及设备提供的型号、固件和硬件版本。
 
 并非所有蓝牙设备都会向 macOS 提供电量。无法读取时，设备仍会显示在列表中，并标注“未提供电量”。
 
@@ -115,12 +128,14 @@ BlueBattery/
     ├── Models/
     │   └── BluetoothDeviceBattery.swift
     ├── Services/
-    │   └── BluetoothBatteryService.swift
+    │   ├── BluetoothBatteryService.swift
+    │   └── LowBatteryNotificationService.swift
     ├── ViewModels/
     │   └── BatteryViewModel.swift
     └── Views/
         ├── BatteryIndicator.swift
         ├── DeviceCardView.swift
+        ├── DeviceDetailsView.swift
         ├── DeviceListView.swift
         ├── DeviceRowView.swift
         ├── EditableDeviceIcon.swift
